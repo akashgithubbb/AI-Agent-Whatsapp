@@ -1,0 +1,217 @@
+{
+  "name": "whatsapp agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsappaiagent",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -928,
+        -80
+      ],
+      "id": "d998ebf1-14aa-4507-a951-badeb680c055",
+      "name": "Webhook",
+      "webhookId": "5886c3fb-e160-41ca-b45d-e13d536e71bc"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Webhook').item.json.body.instance }}",
+        "remoteJid": "={{ $('Webhook').item.json.body.data.key.remoteJid }}",
+        "messageText": "={{ $json.output }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        32,
+        16
+      ],
+      "id": "8c682dfe-7f85-4e2e-862a-f47990f041fd",
+      "name": "Enviar texto",
+      "credentials": {
+        "evolutionApi": {
+          "id": "79Cn3ShIWuG3ouZQ",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "efd67827-6035-43f1-bc20-bc5788525c20",
+              "leftValue": "={{ $json.body.data.key.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -704,
+        -80
+      ],
+      "id": "0bd7e90b-b49a-4bb6-abac-c3cf9c597698",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -176
+      ],
+      "id": "9ad31760-a45f-4cb9-9ba9-bc52828326ee",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=This is the User Message  {{ $json.body.data.message.conversation }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant you will reply to the user query in the smartest possible way but in one sentence Dont extend the sentence"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -496,
+        16
+      ],
+      "id": "440aeadf-1fef-47ab-8dd7-f75c15621f20",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        224
+      ],
+      "id": "17c5ece9-46c3-4853-8176-be4d9f13fa7b",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "yEn6KtfvqIn4bZTp",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.data.key.remoteJid }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -272,
+        320
+      ],
+      "id": "e117155b-e435-47ac-9b00-be66a7069655",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Enviar texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3b2cd262-b881-4c57-80de-c99952293d5f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6f0697e362dfaa779f1fe16253a157dbb21d6512a64f03635e49a8cb41f722fe"
+  },
+  "id": "bCf2UkTIXL05sGXV",
+  "tags": []
+}
